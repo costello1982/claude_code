@@ -1,0 +1,19 @@
+{
+  "_comment": "Claude Desktop MCP configuration — copy relevant parts into:",
+  "_comment2": "  macOS: ~/Library/Application Support/Claude/claude_desktop_config.json",
+  "_comment3": "  Windows: %APPDATA%\\Claude\\claude_desktop_config.json",
+  "_comment4": "  Linux: ~/.config/Claude/claude_desktop_config.json",
+
+  "mcpServers": {
+    "nxos": {
+      "command": "nxos-mcp",
+      "args": ["--config", "/absolute/path/to/nxos_mcp/config/settings.yaml"],
+      "env": {
+        "NXOS_USERNAME": "admin",
+        "NXOS_PASSWORD": "yourpassword",
+        "NXOS_MCP_LOG_LEVEL": "INFO",
+        "NXOS_MCP_LOG_FORMAT": "json"
+      }
+    }
+  }
+}

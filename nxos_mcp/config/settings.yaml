@@ -1,0 +1,50 @@
+# =============================================================================
+# NX-OS MCP Server - Configuration File
+# =============================================================================
+# Copy this file and customize per environment.
+# All values can be overridden via environment variables.
+# See .env.example for the full list of env vars.
+
+server:
+  name: "nxos-mcp-server"
+  version: "1.0.0"
+  log_level: "INFO"          # DEBUG | INFO | WARNING | ERROR
+  log_format: "json"         # json | console
+  max_concurrent_requests: 20
+  request_timeout_seconds: 30
+
+# Device inventory — devices can also be loaded from env vars or a secrets manager
+devices:
+  # Example spine switch
+  - id: "spine-01"
+    hostname: "10.0.0.1"
+    username: "${NXOS_USERNAME}"
+    password: "${NXOS_PASSWORD}"
+    transport: "nxapi"       # nxapi | ssh | pyats
+    port: 443
+    ssl_verify: false
+    tags: ["spine", "vxlan", "datacenter-1"]
+
+  # Example leaf switch
+  - id: "leaf-01"
+    hostname: "10.0.0.10"
+    username: "${NXOS_USERNAME}"
+    password: "${NXOS_PASSWORD}"
+    transport: "nxapi"
+    port: 443
+    ssl_verify: false
+    tags: ["leaf", "vxlan", "datacenter-1"]
+
+connection_pool:
+  max_connections_per_device: 5
+  keepalive_interval_seconds: 60
+  connection_timeout_seconds: 10
+  retry_attempts: 3
+  retry_backoff_factor: 2    # exponential backoff multiplier
+
+# Feature flags
+features:
+  enable_pyats: false        # Set true if pyats is installed
+  enable_config_push: false  # CAUTION: allows write operations
+  enable_audit_log: true     # Log all tool calls with user context
+  cache_ttl_seconds: 30      # TTL for read-only command cache (0 = disabled)
