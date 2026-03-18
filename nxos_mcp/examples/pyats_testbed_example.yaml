@@ -1,0 +1,81 @@
+# =============================================================================
+# pyATS Testbed Example for NX-OS MCP Server
+# =============================================================================
+# Save as testbed.yaml in your project root and set:
+#   PYATS_TESTBED_FILE=testbed.yaml
+
+testbed:
+  name: datacenter-fabric
+  credentials:
+    default:
+      username: "%ENV{NXOS_USERNAME}"
+      password: "%ENV{NXOS_PASSWORD}"
+
+devices:
+  spine-01:
+    alias: spine-01
+    type: "Nexus"
+    os: "nxos"
+    platform: "n9k"
+    connections:
+      defaults:
+        class: unicon.Unicon
+      cli:
+        protocol: ssh
+        ip: "10.0.0.1"
+        port: 22
+
+  spine-02:
+    alias: spine-02
+    type: "Nexus"
+    os: "nxos"
+    platform: "n9k"
+    connections:
+      defaults:
+        class: unicon.Unicon
+      cli:
+        protocol: ssh
+        ip: "10.0.0.2"
+
+  leaf-01:
+    alias: leaf-01
+    type: "Nexus"
+    os: "nxos"
+    platform: "n9k"
+    connections:
+      defaults:
+        class: unicon.Unicon
+      cli:
+        protocol: ssh
+        ip: "10.0.0.10"
+
+  leaf-02:
+    alias: leaf-02
+    type: "Nexus"
+    os: "nxos"
+    platform: "n9k"
+    connections:
+      defaults:
+        class: unicon.Unicon
+      cli:
+        protocol: ssh
+        ip: "10.0.0.11"
+
+topology:
+  spine-01:
+    interfaces:
+      Ethernet1/1:
+        link: spine01-leaf01
+        type: ethernet
+      Ethernet1/2:
+        link: spine01-leaf02
+        type: ethernet
+
+  leaf-01:
+    interfaces:
+      Ethernet1/1:
+        link: spine01-leaf01
+        type: ethernet
+      Ethernet1/49:
+        link: leaf01-vpc-peerlink
+        type: ethernet
