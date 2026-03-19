@@ -1,0 +1,36 @@
+{
+  "fabric": {
+    "name": "DC1-VXLAN-EVPN",
+    "description": "Production VXLAN EVPN Fabric - Site DC1",
+    "bgp_asn": 65000,
+    "dci_bgp_asn": 65100,
+    "ospf_process_id": 1,
+    "ospf_area": "0.0.0.0",
+
+    "addressing": {
+      "spine_loopback_subnet":       "10.0.0.0/24",
+      "leaf_loopback_subnet":        "10.0.1.0/24",
+      "border_leaf_loopback_subnet": "10.0.2.0/24",
+      "bgw_loopback_subnet":         "10.0.3.0/24",
+      "anycast_vtep_subnet":         "10.0.10.0/24",
+      "dci_underlay_subnet":         "192.168.100.0/24",
+      "mgmt_spine_subnet":           "10.255.1.0/24",
+      "mgmt_leaf_subnet":            "10.255.2.0/24",
+      "mgmt_border_leaf_subnet":     "10.255.3.0/24",
+      "mgmt_bgw_subnet":             "10.255.4.0/24"
+    },
+
+    "nxos_features": [
+      "bgp",
+      "nv overlay",
+      "vn-segment-vlan-based",
+      "interface-vlan",
+      "ospf",
+      "bfd",
+      "vpc",
+      "lacp",
+      "lldp",
+      "ssh"
+    ]
+  }
+}

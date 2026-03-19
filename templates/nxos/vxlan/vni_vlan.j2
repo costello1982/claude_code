@@ -1,0 +1,54 @@
+{# ─────────────────────────────────────────────────────────────
+   VLAN / VNI definitions + VRF / SVI (IRB) for L3 VXLAN
+───────────────────────────────────────────────────────────── #}
+
+feature vn-segment-vlan-based
+feature interface-vlan
+
+{# ── VLAN pool ───────────────────────────────────────────── #}
+{% for vlan in vlans %}
+vlan {{ vlan.id }}
+  name {{ vlan.name }}
+  vn-segment {{ vlan.l2_vni }}
+{% endfor %}
+
+{# ── L3 VNI transit VLANs (one per VRF) ──────────────────── #}
+{% for vrf in vrfs %}
+vlan {{ vrf.l3_vni_vlan }}
+  name L3VNI_{{ vrf.name }}_Transit
+  vn-segment {{ vrf.l3_vni }}
+{% endfor %}
+
+{# ── VRF definitions ──────────────────────────────────────── #}
+{% for vrf in vrfs %}
+vrf context {{ vrf.name }}
+  vni {{ vrf.l3_vni }}
+  rd auto
+  address-family ipv4 unicast
+    route-target both auto evpn
+{% endfor %}
+
+{# ── SVIs (IRB) for each tenant VLAN ─────────────────────── #}
+{% for vlan in vlans %}
+interface Vlan{{ vlan.id }}
+  description {{ vlan.name }}_IRB
+  no shutdown
+  mtu 9216
+  vrf member {{ vlan.vrf }}
+  ip address {{ vlan.svi_ip }}/{{ vlan.svi_prefix }}
+  fabric forwarding mode anycast-gateway
+{% endfor %}
+
+{# ── L3 VNI SVIs (transit, no IP) ────────────────────────── #}
+{% for vrf in vrfs %}
+interface Vlan{{ vrf.l3_vni_vlan }}
+  description L3VNI_{{ vrf.name }}_Transit
+  no shutdown
+  mtu 9216
+  vrf member {{ vrf.name }}
+  no ip redirects
+  ip forward
+{% endfor %}
+
+{# ── Anycast GW MAC (shared across all SVIs) ─────────────── #}
+fabric forwarding anycast-gateway-mac 0000.1111.2222

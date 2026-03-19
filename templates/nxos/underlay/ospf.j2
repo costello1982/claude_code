@@ -1,0 +1,34 @@
+{# ─────────────────────────────────────────────────────────────
+   OSPF Underlay – process {{ defaults.data.ospf_process_id }}
+   - Single Area 0 (all fabric devices)
+   - Passive on loopbacks, active on fabric P2P links
+   - BFD for fast convergence
+   - redistribute connected for loopbacks (handled via ospf area)
+───────────────────────────────────────────────────────────── #}
+
+feature ospf
+feature bfd
+
+router ospf {{ defaults.data.ospf_process_id }}
+  router-id {{ host.data.loopback0_ip }}
+  log-adjacency-changes detail
+  auto-cost reference-bandwidth 100000   {# 100Gbps reference for correct metric #}
+  bfd
+
+  area {{ defaults.data.ospf_area }} default-cost 10
+
+  {# Passive loopbacks – advertise but no hellos #}
+  passive-interface loopback0
+  passive-interface loopback1
+{% if host.data.anycast_vtep_ip is defined %}
+  passive-interface loopback10
+{% endif %}
+{% if host.data.loopback100_ip is defined %}
+  passive-interface loopback100
+{% endif %}
+
+  {# Summarization on ABRs (optional – all area 0 here) #}
+  {# area {{ defaults.data.ospf_area }} range <prefix>/<len> #}
+
+{# Per-interface OSPF config is in interfaces.j2 (ip ospf <pid> area <area>) #}
+{# No need for "network" statements – interface-based config is used          #}

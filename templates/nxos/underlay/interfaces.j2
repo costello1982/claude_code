@@ -1,0 +1,54 @@
+{# ─────────────────────────────────────────────────────────────
+   Fabric P2P interfaces – UNNUMBERED (borrow loopback0)
+   - No IP address configured; OSPF uses loopback0 as source
+   - Network type: point-to-point (no DR/BDR election)
+   - MTU: 9216 for jumbo frames (VXLAN overhead)
+───────────────────────────────────────────────────────────── #}
+
+{% for intf in host.data.fabric_interfaces %}
+interface {{ intf.name }}
+  description {{ intf.description }}
+  mtu 9216
+  ip unnumbered loopback0
+  ip ospf {{ defaults.data.ospf_process_id }} area {{ defaults.data.ospf_area }}
+  ip ospf network point-to-point
+  ip ospf mtu-ignore
+{% if defaults.data.ospf_bfd %}
+  ip ospf bfd
+{% endif %}
+  no ip ospf passive-interface
+  no shutdown
+
+{% endfor %}
+
+{# Management interface #}
+interface mgmt0
+  description OOB_Management
+  vrf member management
+  ip address {{ host.data.mgmt_ip }}/{{ host.data.mgmt_prefix }}
+  no shutdown
+
+{# DCI interfaces for BGWs – numbered P2P links #}
+{% if host.data.dci_interfaces is defined %}
+{% for dci_intf in host.data.dci_interfaces %}
+interface {{ dci_intf.name }}
+  description {{ dci_intf.description }}
+  mtu 9216
+  ip address {{ dci_intf.ip }}/{{ dci_intf.prefix }}
+  no shutdown
+
+{% endfor %}
+{% endif %}
+
+{# External interfaces for Border Leafs #}
+{% if host.data.external_interfaces is defined %}
+{% for ext_intf in host.data.external_interfaces %}
+interface {{ ext_intf.name }}
+  description {{ ext_intf.description }}
+  mtu 9216
+  vrf member {{ ext_intf.vrf }}
+  ip address {{ ext_intf.ip }}/{{ ext_intf.prefix }}
+  no shutdown
+
+{% endfor %}
+{% endif %}

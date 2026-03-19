@@ -1,0 +1,19 @@
+{# ─────────────────────────────────────────────────────────────
+   EVPN control-plane – per VNI/VLAN mapping
+   Rendered from fabric_data.vlans list
+   Each VLAN gets:  L2 VNI (type 2/3 routes)
+   Each VRF  gets:  L3 VNI (type 5 routes, IRB)
+───────────────────────────────────────────────────────────── #}
+
+evpn
+{% for vlan in vlans %}
+  vni {{ vlan.l2_vni }} l2
+    rd auto
+    route-target import auto
+    route-target export auto
+{% endfor %}
+
+{# L3 VNI – one per tenant VRF #}
+{% for vrf in vrfs %}
+{# VRF route-targets are handled in the vrf/BGP config below #}
+{% endfor %}

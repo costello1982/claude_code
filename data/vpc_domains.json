@@ -1,0 +1,31 @@
+{
+  "vpc_domains": [
+    {
+      "domain_id": 1,
+      "name": "leaf-vpc-pair-1",
+      "primary": "leaf01",
+      "secondary": "leaf02",
+      "anycast_vtep": "10.0.10.1",
+      "peer_link_po": 1,
+      "keepalive_vrf": "management"
+    },
+    {
+      "domain_id": 2,
+      "name": "leaf-vpc-pair-2",
+      "primary": "leaf03",
+      "secondary": "leaf04",
+      "anycast_vtep": "10.0.10.2",
+      "peer_link_po": 1,
+      "keepalive_vrf": "management"
+    },
+    {
+      "domain_id": 3,
+      "name": "border-leaf-vpc-pair",
+      "primary": "border-leaf01",
+      "secondary": "border-leaf02",
+      "anycast_vtep": "10.0.10.3",
+      "peer_link_po": 1,
+      "keepalive_vrf": "management"
+    }
+  ]
+}

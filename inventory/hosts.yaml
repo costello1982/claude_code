@@ -1,0 +1,398 @@
+---
+# ═══════════════════════════════════════════════════════════
+# SPINES  –  Route Reflectors, OSPF ABR stub (none needed)
+# Loopback0: 10.0.0.x/32   Loopback1: 10.0.0.x/32 (same)
+# ═══════════════════════════════════════════════════════════
+spine01:
+  hostname: 10.255.1.1          # OOB management IP
+  groups:
+    - spine
+  data:
+    device_id: 1
+    loopback0_ip: "10.0.0.1"
+    loopback1_ip: "10.0.0.1"    # NVE VTEP (same as lo0 for spines)
+    mgmt_ip: "10.255.1.1"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.1.254"
+    # Physical uplinks (fabric-facing)
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_leaf01_Eth1/1"
+        peer: leaf01
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/2
+        description: "to_leaf02_Eth1/1"
+        peer: leaf02
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/3
+        description: "to_leaf03_Eth1/1"
+        peer: leaf03
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/4
+        description: "to_leaf04_Eth1/1"
+        peer: leaf04
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/5
+        description: "to_border-leaf01_Eth1/1"
+        peer: border-leaf01
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/6
+        description: "to_border-leaf02_Eth1/1"
+        peer: border-leaf02
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/7
+        description: "to_bgw01_Eth1/1"
+        peer: bgw01
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/8
+        description: "to_bgw02_Eth1/1"
+        peer: bgw02
+        peer_intf: Ethernet1/1
+
+spine02:
+  hostname: 10.255.1.2
+  groups:
+    - spine
+  data:
+    device_id: 2
+    loopback0_ip: "10.0.0.2"
+    loopback1_ip: "10.0.0.2"
+    mgmt_ip: "10.255.1.2"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.1.254"
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_leaf01_Eth1/2"
+        peer: leaf01
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/2
+        description: "to_leaf02_Eth1/2"
+        peer: leaf02
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/3
+        description: "to_leaf03_Eth1/2"
+        peer: leaf03
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/4
+        description: "to_leaf04_Eth1/2"
+        peer: leaf04
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/5
+        description: "to_border-leaf01_Eth1/2"
+        peer: border-leaf01
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/6
+        description: "to_border-leaf02_Eth1/2"
+        peer: border-leaf02
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/7
+        description: "to_bgw01_Eth1/2"
+        peer: bgw01
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/8
+        description: "to_bgw02_Eth1/2"
+        peer: bgw02
+        peer_intf: Ethernet1/2
+
+# ═══════════════════════════════════════════════════════════
+# LEAFS  –  VPC Pair 1: leaf01 + leaf02
+# Loopback0: 10.0.1.x/32   Loopback10 (anycast VTEP): 10.0.10.1/32
+# ═══════════════════════════════════════════════════════════
+leaf01:
+  hostname: 10.255.2.1
+  groups:
+    - leaf
+  data:
+    device_id: 1
+    loopback0_ip: "10.0.1.1"
+    loopback1_ip: "10.0.1.1"    # Individual VTEP
+    anycast_vtep_ip: "10.0.10.1" # VPC pair shared anycast VTEP (Loopback10)
+    mgmt_ip: "10.255.2.1"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.2.254"
+    vpc_domain: 1
+    vpc_role: primary
+    vpc_peer_ip: "10.255.2.2"   # Peer keepalive via management
+    vpc_peer_hostname: leaf02
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/1"
+        peer: spine01
+        peer_intf: Ethernet1/1
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/1"
+        peer: spine02
+        peer_intf: Ethernet1/1
+    vpc_peer_link_interfaces:
+      - Ethernet1/49
+      - Ethernet1/50
+    access_interfaces:
+      - name: Ethernet1/10
+        description: "Server port"
+        mode: trunk
+        native_vlan: 1
+        allowed_vlans: "100-199"
+        vpc_id: 10
+
+leaf02:
+  hostname: 10.255.2.2
+  groups:
+    - leaf
+  data:
+    device_id: 2
+    loopback0_ip: "10.0.1.2"
+    loopback1_ip: "10.0.1.2"
+    anycast_vtep_ip: "10.0.10.1" # Same anycast VTEP as leaf01 (VPC pair)
+    mgmt_ip: "10.255.2.2"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.2.254"
+    vpc_domain: 1
+    vpc_role: secondary
+    vpc_peer_ip: "10.255.2.1"
+    vpc_peer_hostname: leaf01
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/2"
+        peer: spine01
+        peer_intf: Ethernet1/2
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/2"
+        peer: spine02
+        peer_intf: Ethernet1/2
+    vpc_peer_link_interfaces:
+      - Ethernet1/49
+      - Ethernet1/50
+    access_interfaces:
+      - name: Ethernet1/10
+        description: "Server port"
+        mode: trunk
+        native_vlan: 1
+        allowed_vlans: "100-199"
+        vpc_id: 10
+
+# ═══════════════════════════════════════════════════════════
+# LEAFS  –  VPC Pair 2: leaf03 + leaf04
+# Anycast VTEP: 10.0.10.2/32
+# ═══════════════════════════════════════════════════════════
+leaf03:
+  hostname: 10.255.2.3
+  groups:
+    - leaf
+  data:
+    device_id: 3
+    loopback0_ip: "10.0.1.3"
+    loopback1_ip: "10.0.1.3"
+    anycast_vtep_ip: "10.0.10.2"
+    mgmt_ip: "10.255.2.3"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.2.254"
+    vpc_domain: 2
+    vpc_role: primary
+    vpc_peer_ip: "10.255.2.4"
+    vpc_peer_hostname: leaf04
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/3"
+        peer: spine01
+        peer_intf: Ethernet1/3
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/3"
+        peer: spine02
+        peer_intf: Ethernet1/3
+    vpc_peer_link_interfaces:
+      - Ethernet1/49
+      - Ethernet1/50
+    access_interfaces:
+      - name: Ethernet1/10
+        description: "Server port"
+        mode: trunk
+        native_vlan: 1
+        allowed_vlans: "200-299"
+        vpc_id: 20
+
+leaf04:
+  hostname: 10.255.2.4
+  groups:
+    - leaf
+  data:
+    device_id: 4
+    loopback0_ip: "10.0.1.4"
+    loopback1_ip: "10.0.1.4"
+    anycast_vtep_ip: "10.0.10.2"
+    mgmt_ip: "10.255.2.4"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.2.254"
+    vpc_domain: 2
+    vpc_role: secondary
+    vpc_peer_ip: "10.255.2.3"
+    vpc_peer_hostname: leaf03
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/4"
+        peer: spine01
+        peer_intf: Ethernet1/4
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/4"
+        peer: spine02
+        peer_intf: Ethernet1/4
+    vpc_peer_link_interfaces:
+      - Ethernet1/49
+      - Ethernet1/50
+    access_interfaces:
+      - name: Ethernet1/10
+        description: "Server port"
+        mode: trunk
+        native_vlan: 1
+        allowed_vlans: "200-299"
+        vpc_id: 20
+
+# ═══════════════════════════════════════════════════════════
+# BORDER LEAFS  –  VPC Pair: border-leaf01 + border-leaf02
+# Anycast VTEP: 10.0.10.3/32
+# ═══════════════════════════════════════════════════════════
+border-leaf01:
+  hostname: 10.255.3.1
+  groups:
+    - border_leaf
+  data:
+    device_id: 1
+    loopback0_ip: "10.0.2.1"
+    loopback1_ip: "10.0.2.1"
+    anycast_vtep_ip: "10.0.10.3"
+    mgmt_ip: "10.255.3.1"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.3.254"
+    vpc_domain: 3
+    vpc_role: primary
+    vpc_peer_ip: "10.255.3.2"
+    vpc_peer_hostname: border-leaf02
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/5"
+        peer: spine01
+        peer_intf: Ethernet1/5
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/5"
+        peer: spine02
+        peer_intf: Ethernet1/5
+    vpc_peer_link_interfaces:
+      - Ethernet1/49
+      - Ethernet1/50
+    # External routing interface (to firewall / WAN)
+    external_interfaces:
+      - name: Ethernet1/20
+        description: "to_Firewall_Eth1"
+        ip: "172.16.0.1"
+        prefix: 30
+        vrf: EXTERNAL
+
+border-leaf02:
+  hostname: 10.255.3.2
+  groups:
+    - border_leaf
+  data:
+    device_id: 2
+    loopback0_ip: "10.0.2.2"
+    loopback1_ip: "10.0.2.2"
+    anycast_vtep_ip: "10.0.10.3"
+    mgmt_ip: "10.255.3.2"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.3.254"
+    vpc_domain: 3
+    vpc_role: secondary
+    vpc_peer_ip: "10.255.3.1"
+    vpc_peer_hostname: border-leaf01
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/6"
+        peer: spine01
+        peer_intf: Ethernet1/6
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/6"
+        peer: spine02
+        peer_intf: Ethernet1/6
+    vpc_peer_link_interfaces:
+      - Ethernet1/49
+      - Ethernet1/50
+    external_interfaces:
+      - name: Ethernet1/20
+        description: "to_Firewall_Eth2"
+        ip: "172.16.0.5"
+        prefix: 30
+        vrf: EXTERNAL
+
+# ═══════════════════════════════════════════════════════════
+# BORDER GATEWAYS  –  EVPN Multi-Site DCI
+# Loopback0: 10.0.3.x/32  Loopback100: DCI underlay (192.168.100.x/32)
+# ═══════════════════════════════════════════════════════════
+bgw01:
+  hostname: 10.255.4.1
+  groups:
+    - border_gateway
+  data:
+    device_id: 1
+    loopback0_ip: "10.0.3.1"
+    loopback1_ip: "10.0.3.1"    # VTEP (local fabric)
+    loopback100_ip: "192.168.100.1"  # DCI underlay loopback
+    mgmt_ip: "10.255.4.1"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.4.254"
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/7"
+        peer: spine01
+        peer_intf: Ethernet1/7
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/7"
+        peer: spine02
+        peer_intf: Ethernet1/7
+    # DCI interfaces (to remote fabric BGW)
+    dci_interfaces:
+      - name: Ethernet1/30
+        description: "DCI_to_remote-bgw01_Eth1/30"
+        ip: "192.168.100.0"
+        peer_ip: "192.168.100.1"
+        prefix: 30
+    # Remote fabric BGW DCI peers (eBGP)
+    dci_bgp_peers:
+      - ip: "192.168.200.1"       # Remote fabric BGW01 loopback
+        remote_as: 65100
+        description: "Remote-Fabric-BGW01"
+      - ip: "192.168.200.2"
+        remote_as: 65100
+        description: "Remote-Fabric-BGW02"
+
+bgw02:
+  hostname: 10.255.4.2
+  groups:
+    - border_gateway
+  data:
+    device_id: 2
+    loopback0_ip: "10.0.3.2"
+    loopback1_ip: "10.0.3.2"
+    loopback100_ip: "192.168.100.2"
+    mgmt_ip: "10.255.4.2"
+    mgmt_prefix: 24
+    mgmt_gw: "10.255.4.254"
+    fabric_interfaces:
+      - name: Ethernet1/1
+        description: "to_spine01_Eth1/8"
+        peer: spine01
+        peer_intf: Ethernet1/8
+      - name: Ethernet1/2
+        description: "to_spine02_Eth1/8"
+        peer: spine02
+        peer_intf: Ethernet1/8
+    dci_interfaces:
+      - name: Ethernet1/30
+        description: "DCI_to_remote-bgw02_Eth1/30"
+        ip: "192.168.100.4"
+        peer_ip: "192.168.100.5"
+        prefix: 30
+    dci_bgp_peers:
+      - ip: "192.168.200.1"
+        remote_as: 65100
+        description: "Remote-Fabric-BGW01"
+      - ip: "192.168.200.2"
+        remote_as: 65100
+        description: "Remote-Fabric-BGW02"

@@ -1,0 +1,35 @@
+{# ─────────────────────────────────────────────────────────────
+   Loopback interfaces
+   lo0  = Router-ID / BGP update-source / OSPF RID
+   lo1  = NVE VTEP source
+   lo10 = Anycast VTEP (VPC pairs only)
+   lo100= DCI underlay loopback (BGW only)
+───────────────────────────────────────────────────────────── #}
+
+interface loopback0
+  description RID_BGP_Source
+  ip address {{ host.data.loopback0_ip }}/32
+  ip ospf {{ defaults.data.ospf_process_id }} area {{ defaults.data.ospf_area }}
+  no shutdown
+
+interface loopback1
+  description NVE_VTEP_Source
+  ip address {{ host.data.loopback1_ip }}/32
+  ip ospf {{ defaults.data.ospf_process_id }} area {{ defaults.data.ospf_area }}
+  no shutdown
+
+{% if host.data.anycast_vtep_ip is defined %}
+interface loopback10
+  description Anycast_VTEP_VPC_Pair
+  ip address {{ host.data.anycast_vtep_ip }}/32
+  ip ospf {{ defaults.data.ospf_process_id }} area {{ defaults.data.ospf_area }}
+  no shutdown
+{% endif %}
+
+{% if host.data.loopback100_ip is defined %}
+interface loopback100
+  description DCI_Underlay_Loopback
+  ip address {{ host.data.loopback100_ip }}/32
+  ip ospf {{ defaults.data.ospf_process_id }} area {{ defaults.data.ospf_area }}
+  no shutdown
+{% endif %}
