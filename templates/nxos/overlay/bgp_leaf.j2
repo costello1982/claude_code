@@ -1,0 +1,52 @@
+{# ─────────────────────────────────────────────────────────────
+   BGP Overlay – LEAF / BORDER-LEAF (RR Client)
+   KEY DESIGN: Uses SUBNET neighbor (not specific spine IP)
+   - "neighbor 10.0.0.0/24 remote-as 65000" covers BOTH spines
+   - One peer-group entry replaces N spine neighbor statements
+   - Spines must have "bgp listen range" matching this leaf's lo0
+───────────────────────────────────────────────────────────── #}
+
+feature bgp
+feature nv overlay
+nv overlay evpn
+
+router bgp {{ host.data.bgp_asn }}
+  router-id {{ host.data.loopback0_ip }}
+  log-neighbor-changes
+
+  {# ── Template for spine RR peers ────────────────────────── #}
+  template peer SPINE-RR-TEMPLATE
+    remote-as {{ host.data.bgp_asn }}
+    description Spine_Route_Reflector
+    update-source loopback0
+    timers 3 9
+    address-family l2vpn evpn
+      send-community extended
+
+  {# ────────────────────────────────────────────────────────── #}
+  {# SUBNET-BASED neighbor – the key minimization feature       #}
+  {# Instead of two separate neighbors (spine01, spine02),      #}
+  {# one /24 subnet entry covers the entire spine loopback pool #}
+  {# ────────────────────────────────────────────────────────── #}
+  neighbor {{ host.data.bgp_spine_peer_subnet }}
+    inherit peer SPINE-RR-TEMPLATE
+    description {{ host.data.bgp_spine_peer_group }}
+
+{% if host.groups | map(attribute='name') | list | select('equalto','border_leaf') | list %}
+  {# Border-leaf also peers with BGWs via subnet #}
+  {% if host.data.bgp_bgw_peer_subnet is defined %}
+  template peer BGW-PEER-TEMPLATE
+    remote-as {{ host.data.bgp_asn }}
+    description BGW_DCI_Peer
+    update-source loopback0
+    timers 3 9
+    address-family l2vpn evpn
+      send-community extended
+
+  neighbor {{ host.data.bgp_bgw_peer_subnet }}
+    inherit peer BGW-PEER-TEMPLATE
+    description BGW_Peers
+  {% endif %}
+{% endif %}
+
+  address-family l2vpn evpn

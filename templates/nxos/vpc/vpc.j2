@@ -1,0 +1,86 @@
+{# ─────────────────────────────────────────────────────────────
+   VPC Configuration
+   - Keepalive over management VRF (dedicated link preferred)
+   - Peer-link: port-channel1 (LAG of 2x 100G interfaces)
+   - Consistency parameters auto-checked by NXOS
+   - Peer-gateway: allows forwarding for VPC peer's MAC
+───────────────────────────────────────────────────────────── #}
+
+{% if host.data.vpc_domain is defined %}
+feature vpc
+feature lacp
+
+{# ── VPC Domain ─────────────────────────────────────────── #}
+vpc domain {{ host.data.vpc_domain }}
+  peer-keepalive destination {{ host.data.vpc_peer_ip }} source {{ host.data.mgmt_ip }} vrf {{ defaults.data.vpc_keepalive_vrf }}
+  peer-gateway
+  layer3 peer-router
+  auto-recovery
+  auto-recovery reload-delay 360
+  ip arp synchronize
+  ipv6 nd synchronize
+  delay restore 150
+  delay restore interface-vlan 150
+  delay restore orphan-port 60
+  fast-convergence
+  graceful consistency-check
+
+{# ── VPC Peer-link – Port-Channel 1 ──────────────────────── #}
+interface port-channel1
+  description vPC_Peer-Link_to_{{ host.data.vpc_peer_hostname }}
+  switchport
+  switchport mode trunk
+  switchport trunk allowed vlan all
+  spanning-tree port type network
+  vpc peer-link
+  no shutdown
+
+{% for peer_intf in host.data.vpc_peer_link_interfaces %}
+interface {{ peer_intf }}
+  description vPC_PeerLink_Member_to_{{ host.data.vpc_peer_hostname }}
+  switchport
+  switchport mode trunk
+  switchport trunk allowed vlan all
+  channel-group 1 mode active
+  no shutdown
+
+{% endfor %}
+
+{# ── VPC member port-channels (access/server ports) ──────── #}
+{% if host.data.access_interfaces is defined %}
+{% for acc_intf in host.data.access_interfaces %}
+{% if acc_intf.vpc_id is defined %}
+interface port-channel{{ acc_intf.vpc_id }}
+  description {{ acc_intf.description }}
+  switchport
+  {% if acc_intf.mode == 'trunk' %}
+  switchport mode trunk
+  switchport trunk native vlan {{ acc_intf.native_vlan }}
+  switchport trunk allowed vlan {{ acc_intf.allowed_vlans }}
+  {% else %}
+  switchport mode access
+  switchport access vlan {{ acc_intf.access_vlan }}
+  {% endif %}
+  spanning-tree port type edge trunk
+  vpc {{ acc_intf.vpc_id }}
+  no shutdown
+
+interface {{ acc_intf.name }}
+  description {{ acc_intf.description }}_uplink
+  switchport
+  {% if acc_intf.mode == 'trunk' %}
+  switchport mode trunk
+  switchport trunk native vlan {{ acc_intf.native_vlan }}
+  switchport trunk allowed vlan {{ acc_intf.allowed_vlans }}
+  {% else %}
+  switchport mode access
+  switchport access vlan {{ acc_intf.access_vlan }}
+  {% endif %}
+  channel-group {{ acc_intf.vpc_id }} mode active
+  no shutdown
+
+{% endif %}
+{% endfor %}
+{% endif %}
+
+{% endif %}

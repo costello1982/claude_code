@@ -1,0 +1,28 @@
+---
+username: admin
+password: "Admin1234!"
+data:
+  domain_name: "fabric.local"
+  ntp_server: "10.255.0.1"
+  dns_server: "10.255.0.2"
+  syslog_server: "10.255.0.3"
+  snmp_community: "NornirRO"
+  banner: |
+    ############################################################
+    #   Managed by Nornir VXLAN EVPN Automation Framework      #
+    #   Unauthorized access is prohibited.                      #
+    ############################################################
+  # OSPF underlay parameters
+  ospf_process_id: 1
+  ospf_area: "0.0.0.0"
+  ospf_bfd: true
+  # BGP overlay parameters
+  bgp_asn: 65000
+  bgp_router_id_loopback: "loopback0"
+  bgp_update_source: "loopback0"
+  bgp_ebgp_multihop: 3
+  # VXLAN/NVE parameters
+  nve_source_loopback: "loopback1"
+  vxlan_udp_port: 4789
+  # VPC keepalive VRF
+  vpc_keepalive_vrf: "management"

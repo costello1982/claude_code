@@ -1,0 +1,94 @@
+{
+  "vlans": [
+    {
+      "id": 100,
+      "name": "PROD_WEB",
+      "vrf": "PROD",
+      "l2_vni": 10100,
+      "svi_ip": "10.100.100.1",
+      "svi_prefix": 24,
+      "mcast_group": "0.0.0.0",
+      "description": "Production Web Tier"
+    },
+    {
+      "id": 101,
+      "name": "PROD_APP",
+      "vrf": "PROD",
+      "l2_vni": 10101,
+      "svi_ip": "10.100.101.1",
+      "svi_prefix": 24,
+      "mcast_group": "0.0.0.0",
+      "description": "Production Application Tier"
+    },
+    {
+      "id": 102,
+      "name": "PROD_DB",
+      "vrf": "PROD",
+      "l2_vni": 10102,
+      "svi_ip": "10.100.102.1",
+      "svi_prefix": 24,
+      "mcast_group": "0.0.0.0",
+      "description": "Production Database Tier"
+    },
+    {
+      "id": 200,
+      "name": "DEV_WEB",
+      "vrf": "DEV",
+      "l2_vni": 10200,
+      "svi_ip": "10.200.200.1",
+      "svi_prefix": 24,
+      "mcast_group": "0.0.0.0",
+      "description": "Development Web Tier"
+    },
+    {
+      "id": 201,
+      "name": "DEV_APP",
+      "vrf": "DEV",
+      "l2_vni": 10201,
+      "svi_ip": "10.200.201.1",
+      "svi_prefix": 24,
+      "mcast_group": "0.0.0.0",
+      "description": "Development Application Tier"
+    },
+    {
+      "id": 300,
+      "name": "SHARED_SERVICES",
+      "vrf": "SHARED",
+      "l2_vni": 10300,
+      "svi_ip": "10.30.0.1",
+      "svi_prefix": 24,
+      "mcast_group": "0.0.0.0",
+      "description": "Shared Services (DNS, NTP, LDAP)"
+    }
+  ],
+
+  "vrfs": [
+    {
+      "name": "PROD",
+      "l3_vni": 50100,
+      "l3_vni_vlan": 3967,
+      "rd": "65000:100",
+      "rt_import": ["65000:100", "65100:100"],
+      "rt_export": ["65000:100"],
+      "description": "Production Tenant"
+    },
+    {
+      "name": "DEV",
+      "l3_vni": 50200,
+      "l3_vni_vlan": 3968,
+      "rd": "65000:200",
+      "rt_import": ["65000:200"],
+      "rt_export": ["65000:200"],
+      "description": "Development Tenant"
+    },
+    {
+      "name": "SHARED",
+      "l3_vni": 50300,
+      "l3_vni_vlan": 3969,
+      "rd": "65000:300",
+      "rt_import": ["65000:300", "65000:100", "65000:200"],
+      "rt_export": ["65000:300"],
+      "description": "Shared Services Tenant (imported by PROD and DEV)"
+    }
+  ]
+}

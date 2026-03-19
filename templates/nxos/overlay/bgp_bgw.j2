@@ -1,0 +1,48 @@
+{# ─────────────────────────────────────────────────────────────
+   BGP Overlay – BORDER GATEWAY (DCI)
+   - iBGP to local fabric spines (RR clients)  via subnet peer
+   - eBGP to remote fabric BGWs (DCI)          explicit IPs
+   - EVPN Multi-Site: "evpn multisite border-gateway"
+   - Fabric-facing: next-hop-unchanged (preserve VTEP IPs)
+   - DCI-facing:    re-originate routes (gateway function)
+───────────────────────────────────────────────────────────── #}
+
+feature bgp
+feature nv overlay
+nv overlay evpn
+
+router bgp {{ host.data.bgp_asn }}
+  router-id {{ host.data.loopback0_ip }}
+  log-neighbor-changes
+
+  {# ── iBGP to local fabric spines (subnet-based, same as leafs) #}
+  template peer LOCAL-SPINE-TEMPLATE
+    remote-as {{ host.data.bgp_asn }}
+    description Local_Fabric_Spine_RR
+    update-source loopback0
+    timers 3 9
+    address-family l2vpn evpn
+      send-community extended
+
+  neighbor {{ host.data.bgp_spine_peer_subnet }}
+    inherit peer LOCAL-SPINE-TEMPLATE
+    description Local_Spine_RR_Peers
+
+  {# ── eBGP DCI peers – explicit IPs (remote fabric BGWs) ── #}
+  {% for dci_peer in host.data.dci_bgp_peers %}
+  neighbor {{ dci_peer.ip }}
+    remote-as {{ dci_peer.remote_as }}
+    description {{ dci_peer.description }}
+    update-source loopback100
+    ebgp-multihop 5
+    peer-type fabric-external
+    address-family l2vpn evpn
+      send-community extended
+      rewrite-evpn-rt-asn             {# Rewrite RT for cross-fabric compatibility #}
+  {% endfor %}
+
+  address-family l2vpn evpn
+
+{# ── EVPN Multi-Site configuration ──────────────────────── #}
+evpn multisite border-gateway {{ host.data.device_id }}
+  delay-restore time 300

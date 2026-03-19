@@ -1,0 +1,45 @@
+{# ═══════════════════════════════════════════════════════════
+   MASTER TEMPLATE – Cisco NXOS VXLAN EVPN Fabric
+   Includes all sub-templates based on device role
+═══════════════════════════════════════════════════════════ #}
+
+{# ── Base / global config ────────────────────────────────── #}
+{% include 'nxos/base.j2' %}
+
+{# ── Loopbacks ───────────────────────────────────────────── #}
+{% include 'nxos/underlay/loopbacks.j2' %}
+
+{# ── Fabric interfaces (unnumbered) ──────────────────────── #}
+{% include 'nxos/underlay/interfaces.j2' %}
+
+{# ── OSPF underlay ───────────────────────────────────────── #}
+{% include 'nxos/underlay/ospf.j2' %}
+
+{# ── VPC (leafs and border-leafs only) ───────────────────── #}
+{% if host.data.vpc_enabled is defined and host.data.vpc_enabled %}
+{% include 'nxos/vpc/vpc.j2' %}
+{% endif %}
+
+{# ── VXLAN VNI / VLAN / VRF / SVI ───────────────────────── #}
+{% if host.data.role != 'spine' %}
+{% include 'nxos/vxlan/vni_vlan.j2' %}
+{% endif %}
+
+{# ── EVPN control-plane ──────────────────────────────────── #}
+{% if host.data.evpn_enabled %}
+{% include 'nxos/vxlan/evpn.j2' %}
+{% endif %}
+
+{# ── NVE / VTEP interface ────────────────────────────────── #}
+{% if host.data.role != 'spine' %}
+{% include 'nxos/vxlan/nve_vtep.j2' %}
+{% endif %}
+
+{# ── BGP overlay (role-specific) ─────────────────────────── #}
+{% if host.data.role == 'spine' %}
+{% include 'nxos/overlay/bgp_spine.j2' %}
+{% elif host.data.role == 'border_gateway' %}
+{% include 'nxos/overlay/bgp_bgw.j2' %}
+{% else %}
+{% include 'nxos/overlay/bgp_leaf.j2' %}
+{% endif %}

@@ -1,0 +1,64 @@
+{# ─────────────────────────────────────────────────────────────
+   Base / global NXOS configuration
+   Applied to all devices in the fabric
+───────────────────────────────────────────────────────────── #}
+
+hostname {{ inventory_hostname }}
+
+banner motd #
+{{ defaults.data.banner }}
+#
+
+{# ── Feature set (global enables) ───────────────────────── #}
+feature telnet
+no feature telnet
+feature ssh
+feature scp-server
+feature lldp
+feature udld
+feature interface-vlan
+feature lacp
+feature vpc
+
+{# ── NTP ─────────────────────────────────────────────────── #}
+clock timezone UTC 0 0
+ntp server {{ defaults.data.ntp_server }} use-vrf management prefer
+
+{# ── DNS ─────────────────────────────────────────────────── #}
+ip domain-name {{ defaults.data.domain_name }}
+ip name-server {{ defaults.data.dns_server }}
+
+{# ── Logging ─────────────────────────────────────────────── #}
+logging server {{ defaults.data.syslog_server }} 6 use-vrf management
+logging timestamp milliseconds
+logging monitor 6
+logging console 5
+logging level bgp 5
+logging level ospf 5
+
+{# ── SNMP ─────────────────────────────────────────────────── #}
+snmp-server community {{ defaults.data.snmp_community }} ro
+snmp-server contact NetOps
+snmp-server location "DataCenter-Fabric"
+
+{# ── Global interface defaults ──────────────────────────── #}
+spanning-tree mode rapid-pvst
+spanning-tree loopguard default
+spanning-tree portchannel guard miscabling
+spanning-tree vlan 1-4094 priority 8192
+
+no ip icmp redirect
+ip tcp syn-cookie
+hardware forwarding unicast fast-drop
+hardware qos ns-buffer-profile burst
+
+{# ── Jumbo frames globally ──────────────────────────────── #}
+system jumbomtu 9216
+
+{# ── AAA / Local users ──────────────────────────────────── #}
+username admin password 5 $5$PLACEHOLDER$HASH role network-admin
+username netops password 5 $5$PLACEHOLDER$HASH role network-operator
+
+{# ── VRF management ──────────────────────────────────────── #}
+vrf context management
+  ip route 0.0.0.0/0 {{ host.data.mgmt_gw }}

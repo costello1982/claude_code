@@ -1,0 +1,84 @@
+---
+# ─────────────────────────────────────────────
+# Platform base group
+# ─────────────────────────────────────────────
+nxos:
+  platform: nxos
+  connection_options:
+    scrapli:
+      platform: cisco_nxos
+      extras:
+        auth_strict_key: false
+        transport: asyncssh
+        ssh_config_file: false
+
+# ─────────────────────────────────────────────
+# Fabric roles
+# ─────────────────────────────────────────────
+spine:
+  groups:
+    - nxos
+  data:
+    role: spine
+    bgp_role: route_reflector
+    bgp_asn: 65000
+    ospf_area: "0.0.0.0"
+    # Spines accept dynamic BGP peers from leaf subnets via listen range
+    bgp_listen_ranges:
+      - prefix: "10.0.1.0/24"         # leaf loopbacks
+        peer_group: LEAF-PEERS
+        remote_as: 65000
+      - prefix: "10.0.2.0/24"         # border-leaf loopbacks
+        peer_group: BORDER-LEAF-PEERS
+        remote_as: 65000
+      - prefix: "10.0.3.0/24"         # BGW loopbacks
+        peer_group: BGW-PEERS
+        remote_as: 65000
+    evpn_enabled: true
+
+leaf:
+  groups:
+    - nxos
+  data:
+    role: leaf
+    bgp_role: client
+    bgp_asn: 65000
+    ospf_area: "0.0.0.0"
+    # Leafs use SUBNET not specific IP for spine BGP neighbors
+    bgp_spine_peer_subnet: "10.0.0.0/24"
+    bgp_spine_peer_group: SPINE-RR
+    evpn_enabled: true
+    vpc_enabled: true
+
+border_leaf:
+  groups:
+    - nxos
+  data:
+    role: border_leaf
+    bgp_role: client
+    bgp_asn: 65000
+    ospf_area: "0.0.0.0"
+    bgp_spine_peer_subnet: "10.0.0.0/24"
+    bgp_spine_peer_group: SPINE-RR
+    evpn_enabled: true
+    vpc_enabled: true
+    # Border leafs also peer with BGWs for DCI route redistribution
+    bgp_bgw_peer_subnet: "10.0.3.0/24"
+    bgp_bgw_peer_group: BGW-PEERS
+
+border_gateway:
+  groups:
+    - nxos
+  data:
+    role: border_gateway
+    bgp_role: dci_gateway
+    bgp_asn: 65000
+    bgp_dci_asn: 65100          # Remote fabric ASN for DCI eBGP
+    ospf_area: "0.0.0.0"
+    bgp_spine_peer_subnet: "10.0.0.0/24"
+    bgp_spine_peer_group: SPINE-RR
+    evpn_enabled: true
+    evpn_multisite: true         # EVPN Multi-Site for DCI
+    # DCI underlay (e.g., to remote fabric spines)
+    bgp_dci_peer_subnet: "192.168.100.0/24"
+    bgp_dci_peer_group: DCI-PEERS

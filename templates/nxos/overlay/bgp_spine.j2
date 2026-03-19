@@ -1,0 +1,50 @@
+{# ─────────────────────────────────────────────────────────────
+   BGP Overlay – SPINE (Route Reflector)
+   - iBGP ASN {{ host.data.bgp_asn }}
+   - Accepts dynamic peers from leaf/border-leaf/BGW subnets
+     via "bgp listen range" – NO per-leaf neighbor statements
+   - Reflects EVPN routes to all clients
+───────────────────────────────────────────────────────────── #}
+
+feature bgp
+feature nv overlay
+nv overlay evpn
+
+router bgp {{ host.data.bgp_asn }}
+  router-id {{ host.data.loopback0_ip }}
+  log-neighbor-changes
+  address-family l2vpn evpn
+    retain route-target all
+
+  {# ── Peer-group: LEAF-PEERS (dynamic, subnet-based) ─────── #}
+  neighbor {{ host.data.bgp_listen_ranges | selectattr('peer_group', 'equalto', 'LEAF-PEERS') | map(attribute='prefix') | first }}
+    remote-as {{ host.data.bgp_listen_ranges | selectattr('peer_group', 'equalto', 'LEAF-PEERS') | map(attribute='remote_as') | first }}
+    description Dynamic_Leaf_Peers
+    update-source loopback0
+    ebgp-multihop 3
+    address-family l2vpn evpn
+      send-community extended
+      route-reflector-client
+      next-hop-unchanged
+
+  {# ── Peer-group: BORDER-LEAF-PEERS (dynamic) ──────────── #}
+  neighbor {{ host.data.bgp_listen_ranges | selectattr('peer_group', 'equalto', 'BORDER-LEAF-PEERS') | map(attribute='prefix') | first }}
+    remote-as {{ host.data.bgp_listen_ranges | selectattr('peer_group', 'equalto', 'BORDER-LEAF-PEERS') | map(attribute='remote_as') | first }}
+    description Dynamic_Border_Leaf_Peers
+    update-source loopback0
+    ebgp-multihop 3
+    address-family l2vpn evpn
+      send-community extended
+      route-reflector-client
+      next-hop-unchanged
+
+  {# ── Peer-group: BGW-PEERS (dynamic) ────────────────── #}
+  neighbor {{ host.data.bgp_listen_ranges | selectattr('peer_group', 'equalto', 'BGW-PEERS') | map(attribute='prefix') | first }}
+    remote-as {{ host.data.bgp_listen_ranges | selectattr('peer_group', 'equalto', 'BGW-PEERS') | map(attribute='remote_as') | first }}
+    description Dynamic_BGW_Peers
+    update-source loopback0
+    ebgp-multihop 3
+    address-family l2vpn evpn
+      send-community extended
+      route-reflector-client
+      next-hop-unchanged

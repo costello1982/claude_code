@@ -1,0 +1,29 @@
+{# ─────────────────────────────────────────────────────────────
+   NVE interface – VTEP configuration
+   Source: loopback1 (individual) + loopback10 (anycast for VPC)
+   Ingress replication: BGP (no multicast needed)
+───────────────────────────────────────────────────────────── #}
+
+feature nv overlay
+feature vn-segment-vlan-based
+
+interface nve1
+  no shutdown
+  description VXLAN_VTEP
+  host-reachability protocol bgp
+  source-interface loopback1
+{% if host.data.anycast_vtep_ip is defined %}
+  source-interface-holddown-time 30
+{% endif %}
+
+{# L2 VNI members #}
+{% for vlan in vlans %}
+  member vni {{ vlan.l2_vni }}
+    mcast-group {{ vlan.mcast_group | default('0.0.0.0') }}
+    suppress-arp
+{% endfor %}
+
+{# L3 VNI members (one per tenant VRF) #}
+{% for vrf in vrfs %}
+  member vni {{ vrf.l3_vni }} associate-vrf
+{% endfor %}
